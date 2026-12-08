@@ -1,4 +1,5 @@
 ﻿using System;
+using Jellyfin.Plugin.Webhook.Destinations.Apprise;
 using Jellyfin.Plugin.Webhook.Destinations.Discord;
 using Jellyfin.Plugin.Webhook.Destinations.Generic;
 using Jellyfin.Plugin.Webhook.Destinations.GenericForm;
@@ -32,6 +33,7 @@ public class PluginConfiguration : BasePluginConfiguration
         SlackOptions = Array.Empty<SlackOption>();
         SmtpOptions = Array.Empty<SmtpOption>();
         MqttOptions = Array.Empty<MqttOption>();
+        AppriseOptions = Array.Empty<AppriseOption>();
     }
 
     /// <summary>
@@ -83,4 +85,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets the mqtt options.
     /// </summary>
     public MqttOption[] MqttOptions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the apprise options.
+    /// </summary>
+    public AppriseOption[] AppriseOptions { get; set; }
 }

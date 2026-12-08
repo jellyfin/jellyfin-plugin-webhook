@@ -620,6 +620,85 @@ export default function (view) {
                 return config;
             }
         },
+        apprise: {
+            btnAdd: document.querySelector("#btnAddApprise"),
+            template: document.querySelector("#template-apprise"),
+            templateUrl: document.querySelector("#template-apprise-url"),
+            addConfig: function (config) {
+                const template = document.createElement("div");
+                template.dataset.type = "apprise";
+                template.appendChild(Webhook.baseConfig.template.cloneNode(true).content);
+                template.appendChild(Webhook.apprise.template.cloneNode(true).content);
+
+                // The webhook url is the address of the Apprise API server, so keep the server fields with it.
+                const webhookUri = template.querySelector("[data-name=txtWebhookUri]");
+                webhookUri.setAttribute("label", "Apprise Server URL:");
+                webhookUri.nextElementSibling.textContent = "The address of your Apprise API server, for example http://apprise:8000 or https://example.com/apprise";
+                webhookUri.parentElement.after(template.querySelector("[data-name=apprise-server]"));
+
+                const baseConfig = Webhook.baseConfig.addConfig(template, "Apprise", config.WebhookName);
+                Webhook.configurationWrapper.appendChild(baseConfig);
+                template.querySelector("[data-name=btnAddUrl]").addEventListener("click", function () {
+                    // Fill in a blank url that is already waiting before adding another.
+                    const urlValues = baseConfig.querySelectorAll("[data-name=txtUrl]");
+                    for (let i = 0; i < urlValues.length; i++) {
+                        if (urlValues[i].value.trim() === "") {
+                            urlValues[i].focus();
+                            return;
+                        }
+                    }
+
+                    Webhook.apprise.addUrl(baseConfig, "");
+                });
+
+                // Load configuration.
+                Webhook.apprise.setConfig(config, baseConfig);
+            },
+            setConfig: function (config, element) {
+                Webhook.baseConfig.setConfig(config, element);
+                element.querySelector("[data-name=txtConfigId]").value = config.ConfigId || "";
+                element.querySelector("[data-name=txtTags]").value = config.Tags || "";
+                element.querySelector("[data-name=txtUsername]").value = config.Username || "";
+                element.querySelector("[data-name=txtPassword]").value = config.Password || "";
+                element.querySelector("[data-name=txtTitleTemplate]").value = Webhook.atou(config.TitleTemplate || "");
+                if (config.Urls) {
+                    for (let i = 0; i < config.Urls.length; i++) {
+                        Webhook.apprise.addUrl(element, config.Urls[i]);
+                    }
+                }
+            },
+            getConfig: function (element) {
+                const config = Webhook.baseConfig.getConfig(element);
+                config.ConfigId = element.querySelector("[data-name=txtConfigId]").value || "";
+                config.Tags = element.querySelector("[data-name=txtTags]").value || "";
+                config.Username = element.querySelector("[data-name=txtUsername]").value || "";
+                config.Password = element.querySelector("[data-name=txtPassword]").value || "";
+                config.TitleTemplate = Webhook.utoa(element.querySelector("[data-name=txtTitleTemplate]").value || "");
+
+                config.Urls = [];
+                const urlValues = element.querySelector("[data-name=url-wrapper]")
+                    .querySelectorAll("[data-name=txtUrl]");
+                for (let i = 0; i < urlValues.length; i++) {
+                    const url = urlValues[i].value.trim();
+                    if (url !== "") {
+                        config.Urls.push(url);
+                    }
+                }
+
+                return config;
+            },
+            addUrl: function (element, url) {
+                const template = document.createElement("div");
+                template.appendChild(Webhook.apprise.templateUrl.cloneNode(true).content);
+
+                template.querySelector("[data-name=txtUrl]").value = url || "";
+                template.querySelector("[data-name=btnRemoveUrl]").addEventListener("click", function () {
+                    template.remove();
+                });
+
+                element.querySelector("[data-name=url-wrapper]").appendChild(template);
+            }
+        },
         init: async function () {
             // Clear any previously loaded configuration.
             Webhook.configurationWrapper.innerHTML = "";
@@ -634,6 +713,7 @@ export default function (view) {
             Webhook.slack.btnAdd.addEventListener("click", Webhook.slack.addConfig);
             Webhook.smtp.btnAdd.addEventListener("click", Webhook.smtp.addConfig);
             Webhook.mqtt.btnAdd.addEventListener("click", Webhook.mqtt.addConfig);
+            Webhook.apprise.btnAdd.addEventListener("click", Webhook.apprise.addConfig);
             document.querySelector("#saveConfig").addEventListener("click", Webhook.saveConfig);
 
             await Webhook.userFilter.populate();
@@ -704,6 +784,12 @@ export default function (view) {
                 config.MqttOptions.push(Webhook.mqtt.getConfig(mqttConfigs[i]));
             }
 
+            config.AppriseOptions = [];
+            const appriseConfigs = document.querySelectorAll("[data-type=apprise]");
+            for (let i = 0; i < appriseConfigs.length; i++) {
+                config.AppriseOptions.push(Webhook.apprise.getConfig(appriseConfigs[i]));
+            }
+
             window.ApiClient.updatePluginConfiguration(Webhook.pluginId, config).then(Dashboard.processPluginConfigurationUpdateResult);
         },
         loadConfig: function () {
@@ -745,6 +831,10 @@ export default function (view) {
 
                 for (let i = 0; i < config.MqttOptions.length; i++) {
                     Webhook.mqtt.addConfig(config.MqttOptions[i]);
+                }
+
+                for (let i = 0; i < config.AppriseOptions.length; i++) {
+                    Webhook.apprise.addConfig(config.AppriseOptions[i]);
                 }
             });
 

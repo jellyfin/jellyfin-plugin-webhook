@@ -1,0 +1,10 @@
+{{#if_equals ItemType 'Season'}}
+{{{SeriesName}}} {{{Name}}} has been added to {{{ServerName}}}
+{{else}}
+{{#if_equals ItemType 'Episode'}}
+{{{SeriesName}}} S{{SeasonNumber00}}E{{EpisodeNumber00}} {{{Name}}} has been added to {{{ServerName}}}
+{{else}}
+{{{Name}}} ({{Year}}) has been added to {{{ServerName}}}
+{{/if_equals}}
+{{/if_equals}}
+{{ServerUrl}}/web/index.html#!/details?id={{ItemId}}&serverId={{ServerId}}
