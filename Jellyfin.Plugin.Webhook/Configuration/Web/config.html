@@ -389,6 +389,14 @@
             <input is="emby-input" type="text" data-name="txtTitleTemplate" label="Title Template:"/>
             <span>The notification title. It uses the same values as the Template above.</span>
         </div>
+        <div class="selectContainer">
+            <select is="emby-select" data-name="ddlBodyFormat" label="Template Format:">
+                <option value="Text">Text</option>
+                <option value="Markdown">Markdown</option>
+                <option value="Html">HTML</option>
+            </select>
+            <span>The format your Template is written in. Apprise converts it for each service.</span>
+        </div>
     </template>
     
     <style>

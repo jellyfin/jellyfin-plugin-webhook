@@ -14,6 +14,7 @@
    - **Tags**: only notify the services in the saved configuration with these tags. Use a comma for "or" (``tv, movies``) and a space for "and" (``tv admin``). Use ``all`` to notify every service. Leave it empty to notify the services that have no tags. Tags need a **Config ID**.
 5. Check your desired notification types
 6. Paste the desired template (for example [Item Added](./ItemAdded.handlebars)) and enter a Title Template (for example ``{{{Name}}} added``)
-7. Click ``Save``
+7. Set **Template Format** to the format your template is written in: ``Text``, ``Markdown`` or ``HTML``. Apprise converts it to what each service supports, so a Markdown template still reads well in an email or a text message.
+8. Click ``Save``
 
 A failed login, plugin install or subtitle download, or a locked out user, is sent as an Apprise ``failure`` notification. A pending restart or a cancelled plugin install is sent as a ``warning``. Everything else is sent as ``info``.

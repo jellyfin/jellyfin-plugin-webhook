@@ -648,6 +648,7 @@ export default function (view) {
                 element.querySelector("[data-name=txtUsername]").value = config.Username || "";
                 element.querySelector("[data-name=txtPassword]").value = config.Password || "";
                 element.querySelector("[data-name=txtTitleTemplate]").value = Webhook.atou(config.TitleTemplate || "");
+                element.querySelector("[data-name=ddlBodyFormat]").value = config.BodyFormat || "Text";
             },
             getConfig: function (element) {
                 const config = Webhook.baseConfig.getConfig(element);
@@ -656,6 +657,7 @@ export default function (view) {
                 config.Username = element.querySelector("[data-name=txtUsername]").value || "";
                 config.Password = element.querySelector("[data-name=txtPassword]").value || "";
                 config.TitleTemplate = Webhook.utoa(element.querySelector("[data-name=txtTitleTemplate]").value || "");
+                config.BodyFormat = element.querySelector("[data-name=ddlBodyFormat]").value || "";
                 return config;
             }
         },

@@ -36,6 +36,11 @@ public class AppriseOption : BaseOption
     public string TitleTemplate { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the format the message template is written in.
+    /// </summary>
+    public AppriseBodyFormat BodyFormat { get; set; }
+
+    /// <summary>
     /// Gets the compiled handlebars title template.
     /// </summary>
     /// <returns>The compiled handlebars title template.</returns>

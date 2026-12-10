@@ -19,7 +19,8 @@ public class AppriseOptionTests
                 "Tags": "tv",
                 "Username": "user",
                 "Password": "pass",
-                "TitleTemplate": "e3tOYW1lfX0="
+                "TitleTemplate": "e3tOYW1lfX0=",
+                "BodyFormat": "Markdown"
             }
             """;
 
@@ -31,6 +32,7 @@ public class AppriseOptionTests
         Assert.Equal("user", option.Username);
         Assert.Equal("pass", option.Password);
         Assert.Equal("e3tOYW1lfX0=", option.TitleTemplate);
+        Assert.Equal(AppriseBodyFormat.Markdown, option.BodyFormat);
     }
 
     [Fact]
@@ -51,6 +53,14 @@ public class AppriseOptionTests
     }
 
     [Fact]
+    public void Deserialize_OptionWithoutBodyFormat_UsesText()
+    {
+        var option = JsonSerializer.Deserialize<AppriseOption>("{}", JsonDefaults.Options)!;
+
+        Assert.Equal(AppriseBodyFormat.Text, option.BodyFormat);
+    }
+
+    [Fact]
     public void Serialize_Configuration_RoundTrips()
     {
         var configuration = new PluginConfiguration
@@ -62,6 +72,7 @@ public class AppriseOptionTests
                     WebhookUri = "http://apprise:8000",
                     ConfigId = "jellyfin",
                     Tags = "tv, movies",
+                    BodyFormat = AppriseBodyFormat.Html,
                     NotificationTypes = new[] { NotificationType.ItemAdded }
                 }
             }
@@ -77,6 +88,7 @@ public class AppriseOptionTests
         Assert.Equal("http://apprise:8000", option.WebhookUri);
         Assert.Equal("jellyfin", option.ConfigId);
         Assert.Equal("tv, movies", option.Tags);
+        Assert.Equal(AppriseBodyFormat.Html, option.BodyFormat);
         Assert.Equal(NotificationType.ItemAdded, Assert.Single(option.NotificationTypes));
     }
 }

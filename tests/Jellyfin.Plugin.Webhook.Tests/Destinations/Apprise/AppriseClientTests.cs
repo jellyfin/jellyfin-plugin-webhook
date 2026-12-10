@@ -235,6 +235,43 @@ public class AppriseClientTests
         Assert.Equal("Movie \"added\"\n<Home>", payload.RootElement.GetProperty("title").GetString());
     }
 
+    [Theory]
+    [InlineData(AppriseBodyFormat.Text, "text")]
+    [InlineData(AppriseBodyFormat.Markdown, "markdown")]
+    [InlineData(AppriseBodyFormat.Html, "html")]
+    public async Task SendAsync_BodyFormat_SendsAppriseFormat(AppriseBodyFormat bodyFormat, string expected)
+    {
+        var option = CreateOption();
+        option.BodyFormat = bodyFormat;
+
+        await _appriseClient.SendAsync(option, CreateData());
+
+        using var payload = JsonDocument.Parse(_requestBody!);
+        Assert.Equal(expected, payload.RootElement.GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public async Task SendAsync_DefaultBodyFormat_SendsText()
+    {
+        await _appriseClient.SendAsync(CreateOption(), CreateData());
+
+        using var payload = JsonDocument.Parse(_requestBody!);
+        Assert.Equal("text", payload.RootElement.GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public async Task SendAsync_HtmlTemplate_IsSentUnchanged()
+    {
+        var option = CreateOption();
+        option.Template = Base64("<b>{{{Name}}}</b> & <i>{{ServerName}}</i>");
+        option.BodyFormat = AppriseBodyFormat.Html;
+
+        await _appriseClient.SendAsync(option, CreateData());
+
+        using var payload = JsonDocument.Parse(_requestBody!);
+        Assert.Equal("<b>Movie</b> & <i>Home</i>", payload.RootElement.GetProperty("body").GetString());
+    }
+
     [Fact]
     public async Task SendAsync_EscapedQuotes_AreRestored()
     {

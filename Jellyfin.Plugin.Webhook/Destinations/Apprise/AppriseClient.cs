@@ -83,7 +83,7 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
                 ["title"] = option.GetCompiledTitleTemplate()(messageData),
                 ["body"] = body,
                 ["type"] = GetNotifyType(notificationType),
-                ["format"] = "text"
+                ["format"] = GetBodyFormat(option.BodyFormat)
             };
 
             // Tags pick which services in the saved configuration are notified, so they need a config id.
@@ -143,6 +143,17 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
         // Keep any base path (such as a reverse proxy sub folder) on the server url.
         var baseUrl = serverUri.GetLeftPart(UriPartial.Path);
         return new Uri(new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/"), path);
+    }
+
+    private static string GetBodyFormat(AppriseBodyFormat bodyFormat)
+    {
+        // Apprise converts the message from this format to whatever each service supports.
+        return bodyFormat switch
+        {
+            AppriseBodyFormat.Markdown => "markdown",
+            AppriseBodyFormat.Html => "html",
+            _ => "text"
+        };
     }
 
     private static string GetNotifyType(NotificationType notificationType)
