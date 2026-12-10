@@ -44,6 +44,9 @@
             <button id="btnAddMqtt" is="emby-button" type="button" class="raised button block">
                 <span>Add MQTT Destination</span>
             </button>
+            <button id="btnAddApprise" is="emby-button" type="button" class="raised button block">
+                <span>Add Apprise Destination</span>
+            </button>
             <br />
             <div id="configurationWrapper"></div>
             <br />
@@ -360,6 +363,39 @@
         </div>
         <div class="inputContainer">
             <input is="emby-input" type="text" data-name="txtIconUrl" label="Icon Url:"/>
+        </div>
+    </template>
+
+    <template id="template-apprise">
+        <div data-name="apprise-server">
+            <div class="inputContainer">
+                <input is="emby-input" type="text" data-name="txtUsername" label="Username:"/>
+                <span>Optional. Only needed if your Apprise API server asks for a login.</span>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="text" data-name="txtPassword" label="Password:"/>
+                <span>Optional. It can be used without a username.</span>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="text" data-name="txtConfigId" label="Config ID:"/>
+                <span>Optional. The ID of a configuration saved on your Apprise API server. It can only contain letters, numbers, - and _. If this is empty, your server's default URLs are notified.</span>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="text" data-name="txtTags" label="Tags:"/>
+                <span>Optional. Needs a Config ID. Only notify the services in the saved configuration with these tags. Use a comma for "or", a space for "and", or "all" for every service. Leave empty to notify the services that have no tags.</span>
+            </div>
+        </div>
+        <div class="inputContainer">
+            <input is="emby-input" type="text" data-name="txtTitleTemplate" label="Title Template:"/>
+            <span>The notification title. It uses the same values as the Template above.</span>
+        </div>
+        <div class="selectContainer">
+            <select is="emby-select" data-name="ddlBodyFormat" label="Template Format:">
+                <option value="Text">Text</option>
+                <option value="Markdown">Markdown</option>
+                <option value="Html">HTML</option>
+            </select>
+            <span>The format your Template is written in. Apprise converts it for each service.</span>
         </div>
     </template>
     

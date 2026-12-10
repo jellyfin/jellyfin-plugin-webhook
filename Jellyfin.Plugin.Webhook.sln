@@ -2,6 +2,10 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jellyfin.Plugin.Webhook", "Jellyfin.Plugin.Webhook\Jellyfin.Plugin.Webhook.csproj", "{4BE7DEEF-3ACC-4023-8066-5EA3B5CA1A7C}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DA64E191-D9E1-4A65-A47E-F17B7FDFACC3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jellyfin.Plugin.Webhook.Tests", "tests\Jellyfin.Plugin.Webhook.Tests\Jellyfin.Plugin.Webhook.Tests.csproj", "{F7226136-FA08-426B-96AE-33E80BC2ACE0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +16,12 @@ Global
 		{4BE7DEEF-3ACC-4023-8066-5EA3B5CA1A7C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4BE7DEEF-3ACC-4023-8066-5EA3B5CA1A7C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4BE7DEEF-3ACC-4023-8066-5EA3B5CA1A7C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7226136-FA08-426B-96AE-33E80BC2ACE0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7226136-FA08-426B-96AE-33E80BC2ACE0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7226136-FA08-426B-96AE-33E80BC2ACE0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7226136-FA08-426B-96AE-33E80BC2ACE0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F7226136-FA08-426B-96AE-33E80BC2ACE0} = {DA64E191-D9E1-4A65-A47E-F17B7FDFACC3}
 	EndGlobalSection
 EndGlobal

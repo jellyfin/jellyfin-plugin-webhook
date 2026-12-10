@@ -286,6 +286,7 @@ See [Templates](Jellyfin.Plugin.Webhook/Templates) for sample templates.
 
 #### Destination Specific:
 
+- Apprise
 - Discord
     - MentionType
     - EmbedColor
