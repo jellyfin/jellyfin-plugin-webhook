@@ -366,17 +366,6 @@
         </div>
     </template>
 
-    <template id="template-apprise-url">
-        <div class="inputContainer flex align-items-center" data-name="value">
-            <div class="flex-grow">
-                <input is="emby-input" type="text" data-name="txtUrl"/>
-            </div>
-            <button is="paper-icon-button-light" type="button" data-name="btnRemoveUrl" class="emby-input-iconbutton" title="Remove">
-                <span class="material-icons delete" aria-hidden="true"></span>
-            </button>
-        </div>
-    </template>
-
     <template id="template-apprise">
         <div data-name="apprise-server">
             <div class="inputContainer">
@@ -389,24 +378,16 @@
             </div>
             <div class="inputContainer">
                 <input is="emby-input" type="text" data-name="txtConfigId" label="Config ID:"/>
-                <span>Optional. The ID of a configuration saved on your Apprise API server. It can only contain letters (a-z), numbers, - and _. If this and the Apprise URLs below are both empty, your server's default URLs are notified.</span>
+                <span>Optional. The ID of a configuration saved on your Apprise API server. It can only contain letters, numbers, - and _. If this is empty, your server's default URLs are notified.</span>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="text" data-name="txtTags" label="Tags:"/>
+                <span>Optional. Needs a Config ID. Only notify the services in the saved configuration with these tags. Use a comma for "or", a space for "and", or "all" for every service. Leave empty to notify the services that have no tags.</span>
             </div>
         </div>
         <div class="inputContainer">
             <input is="emby-input" type="text" data-name="txtTitleTemplate" label="Title Template:"/>
             <span>The notification title. It uses the same values as the Template above.</span>
-        </div>
-        <div class="inputContainer">
-            <input is="emby-input" type="text" data-name="txtTags" label="Tags:"/>
-            <span>Optional. Needs a Config ID. Only notify the services in the saved configuration with these tags. Use a comma for "or", a space for "and", or "all" for every service. If this and the Apprise URLs below are both empty, the services that have no tags are notified.</span>
-        </div>
-        <div class="inputContainer">
-            <label>Apprise URLs:</label>
-            <div data-name="url-wrapper"></div>
-            <button data-name="btnAddUrl" is="emby-button" type="button" class="raised button block">
-                <span>Add Apprise URL</span>
-            </button>
-            <span>Optional. Notify these URLs directly. The saved configuration is then only notified if Tags are set. The <a is="emby-linkbutton" class="button-link" href="https://appriseit.com/url-builder/" target="_blank">Apprise URL Builder</a> can help you make one.</span>
         </div>
     </template>
     

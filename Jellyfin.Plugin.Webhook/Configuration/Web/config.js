@@ -623,7 +623,6 @@ export default function (view) {
         apprise: {
             btnAdd: document.querySelector("#btnAddApprise"),
             template: document.querySelector("#template-apprise"),
-            templateUrl: document.querySelector("#template-apprise-url"),
             addConfig: function (config) {
                 const template = document.createElement("div");
                 template.dataset.type = "apprise";
@@ -638,18 +637,6 @@ export default function (view) {
 
                 const baseConfig = Webhook.baseConfig.addConfig(template, "Apprise", config.WebhookName);
                 Webhook.configurationWrapper.appendChild(baseConfig);
-                template.querySelector("[data-name=btnAddUrl]").addEventListener("click", function () {
-                    // Fill in a blank url that is already waiting before adding another.
-                    const urlValues = baseConfig.querySelectorAll("[data-name=txtUrl]");
-                    for (let i = 0; i < urlValues.length; i++) {
-                        if (urlValues[i].value.trim() === "") {
-                            urlValues[i].focus();
-                            return;
-                        }
-                    }
-
-                    Webhook.apprise.addUrl(baseConfig, "");
-                });
 
                 // Load configuration.
                 Webhook.apprise.setConfig(config, baseConfig);
@@ -661,11 +648,6 @@ export default function (view) {
                 element.querySelector("[data-name=txtUsername]").value = config.Username || "";
                 element.querySelector("[data-name=txtPassword]").value = config.Password || "";
                 element.querySelector("[data-name=txtTitleTemplate]").value = Webhook.atou(config.TitleTemplate || "");
-                if (config.Urls) {
-                    for (let i = 0; i < config.Urls.length; i++) {
-                        Webhook.apprise.addUrl(element, config.Urls[i]);
-                    }
-                }
             },
             getConfig: function (element) {
                 const config = Webhook.baseConfig.getConfig(element);
@@ -674,29 +656,7 @@ export default function (view) {
                 config.Username = element.querySelector("[data-name=txtUsername]").value || "";
                 config.Password = element.querySelector("[data-name=txtPassword]").value || "";
                 config.TitleTemplate = Webhook.utoa(element.querySelector("[data-name=txtTitleTemplate]").value || "");
-
-                config.Urls = [];
-                const urlValues = element.querySelector("[data-name=url-wrapper]")
-                    .querySelectorAll("[data-name=txtUrl]");
-                for (let i = 0; i < urlValues.length; i++) {
-                    const url = urlValues[i].value.trim();
-                    if (url !== "") {
-                        config.Urls.push(url);
-                    }
-                }
-
                 return config;
-            },
-            addUrl: function (element, url) {
-                const template = document.createElement("div");
-                template.appendChild(Webhook.apprise.templateUrl.cloneNode(true).content);
-
-                template.querySelector("[data-name=txtUrl]").value = url || "";
-                template.querySelector("[data-name=btnRemoveUrl]").addEventListener("click", function () {
-                    template.remove();
-                });
-
-                element.querySelector("[data-name=url-wrapper]").appendChild(template);
             }
         },
         init: async function () {

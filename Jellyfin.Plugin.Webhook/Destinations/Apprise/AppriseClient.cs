@@ -17,9 +17,6 @@ namespace Jellyfin.Plugin.Webhook.Destinations.Apprise;
 /// </summary>
 public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
 {
-    // The header Apprise uses to check credentials against a configuration.
-    private const string ConfigIdHeader = "X-Apprise-Config-ID";
-
     // The longest config id Apprise accepts.
     private const int ConfigIdMaxLength = 128;
 
@@ -55,7 +52,7 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
             var configId = option.ConfigId?.Trim();
             if (!string.IsNullOrEmpty(configId) && !IsValidConfigId(configId))
             {
-                _logger.LogWarning("The Apprise config id can only contain letters (a-z), numbers, - and _ (up to {MaxLength} characters)", ConfigIdMaxLength);
+                _logger.LogWarning("The Apprise config id can only contain letters, numbers, - and _ (up to {MaxLength} characters)", ConfigIdMaxLength);
                 return;
             }
 
@@ -81,12 +78,6 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
             var notificationType = Enum.TryParse(data[nameof(NotificationType)].ToString(), out NotificationType parsedType)
                 ? parsedType
                 : NotificationType.None;
-            var urls = option.Urls
-                .Where(u => !string.IsNullOrWhiteSpace(u))
-                .Select(u => u.Trim())
-                .ToArray();
-            // Tags only apply to a saved configuration, so they need a config id.
-            var tags = string.IsNullOrEmpty(configId) ? null : option.Tags?.Trim();
             var payload = new Dictionary<string, object>
             {
                 ["title"] = option.GetCompiledTitleTemplate()(messageData),
@@ -95,29 +86,38 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
                 ["format"] = "text"
             };
 
-            _logger.LogDebug("SendAsync Body: {@Body}", body);
-
-            // Apprise urls can't be tagged, so they are always sent without a tag.
-            if (urls.Length is not 0)
+            // Tags pick which services in the saved configuration are notified, so they need a config id.
+            if (!string.IsNullOrEmpty(configId) && !string.IsNullOrWhiteSpace(option.Tags))
             {
-                var urlPayload = new Dictionary<string, object>(payload)
-                {
-                    ["urls"] = urls
-                };
-                await PostAsync(option, GetNotifyUri(serverUri, null), configId, urlPayload).ConfigureAwait(false);
+                payload["tag"] = option.Tags.Trim();
             }
 
-            // The saved configuration (or the server's default urls) is notified:
-            // - when there are no Apprise urls. With no tags, its untagged services are notified.
-            // - alongside the Apprise urls only when tags are set, so its untagged services are not notified too.
-            if (urls.Length is 0 || !string.IsNullOrEmpty(tags))
+            _logger.LogDebug("SendAsync Body: {@Body}", body);
+            using var request = new HttpRequestMessage(HttpMethod.Post, GetNotifyUri(serverUri, configId));
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json));
+            if (!string.IsNullOrEmpty(option.Username) || !string.IsNullOrEmpty(option.Password))
             {
-                if (!string.IsNullOrEmpty(tags))
+                var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{option.Username}:{option.Password}"));
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+            }
+
+            request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, MediaTypeNames.Application.Json);
+            using var response = await _httpClientFactory
+                .CreateClient(NamedClient.Default)
+                .SendAsync(request)
+                .ConfigureAwait(false);
+
+            // The request is not logged because the config id in its url can be used like a password.
+            // The response is shortened so an html error page does not flood the log.
+            if (!response.IsSuccessStatusCode)
+            {
+                var responseStr = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (responseStr.Length > MaxLoggedResponseLength)
                 {
-                    payload["tag"] = tags;
+                    responseStr = responseStr[..MaxLoggedResponseLength] + "...";
                 }
 
-                await PostAsync(option, GetNotifyUri(serverUri, configId), configId, payload).ConfigureAwait(false);
+                _logger.LogWarning("Apprise notification failed with response status code {StatusCode}: {Content}", response.StatusCode, responseStr);
             }
         }
         catch (Exception e)
@@ -126,49 +126,11 @@ public class AppriseClient : BaseClient, IWebhookClient<AppriseOption>
         }
     }
 
-    private async Task PostAsync(AppriseOption option, Uri uri, string? configId, Dictionary<string, object> payload)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, uri);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json));
-
-        // The config id is also sent with Apprise urls, so a server that needs a login can check it.
-        if (!string.IsNullOrEmpty(configId))
-        {
-            request.Headers.Add(ConfigIdHeader, configId);
-        }
-
-        if (!string.IsNullOrEmpty(option.Username) || !string.IsNullOrEmpty(option.Password))
-        {
-            var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{option.Username}:{option.Password}"));
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        }
-
-        request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, MediaTypeNames.Application.Json);
-        using var response = await _httpClientFactory
-            .CreateClient(NamedClient.Default)
-            .SendAsync(request)
-            .ConfigureAwait(false);
-
-        // The request is not logged because Apprise urls can contain passwords and tokens.
-        // The response is shortened so an html error page does not flood the log.
-        if (!response.IsSuccessStatusCode)
-        {
-            var responseStr = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            if (responseStr.Length > MaxLoggedResponseLength)
-            {
-                responseStr = responseStr[..MaxLoggedResponseLength] + "...";
-            }
-
-            _logger.LogWarning("Apprise notification failed with response status code {StatusCode}: {Content}", response.StatusCode, responseStr);
-        }
-    }
-
     private static bool IsValidConfigId(string configId)
     {
         // Apprise only accepts letters, numbers, - and _ in a config id.
-        // Only plain ascii is allowed because the id is also sent as a header.
         return configId.Length <= ConfigIdMaxLength
-            && configId.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
+            && configId.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_');
     }
 
     private static Uri GetNotifyUri(Uri serverUri, string? configId)

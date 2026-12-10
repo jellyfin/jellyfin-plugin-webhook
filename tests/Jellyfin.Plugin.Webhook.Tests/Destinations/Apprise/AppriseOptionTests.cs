@@ -17,7 +17,6 @@ public class AppriseOptionTests
                 "WebhookUri": "http://apprise:8000",
                 "ConfigId": "jellyfin",
                 "Tags": "tv",
-                "Urls": ["json://localhost", "mailto://user:pass@example.com"],
                 "Username": "user",
                 "Password": "pass",
                 "TitleTemplate": "e3tOYW1lfX0="
@@ -29,7 +28,6 @@ public class AppriseOptionTests
         Assert.Equal("http://apprise:8000", option.WebhookUri);
         Assert.Equal("jellyfin", option.ConfigId);
         Assert.Equal("tv", option.Tags);
-        Assert.Equal(new[] { "json://localhost", "mailto://user:pass@example.com" }, option.Urls);
         Assert.Equal("user", option.Username);
         Assert.Equal("pass", option.Password);
         Assert.Equal("e3tOYW1lfX0=", option.TitleTemplate);
@@ -64,7 +62,6 @@ public class AppriseOptionTests
                     WebhookUri = "http://apprise:8000",
                     ConfigId = "jellyfin",
                     Tags = "tv, movies",
-                    Urls = new[] { "json://localhost", "mailto://user:pass@example.com" },
                     NotificationTypes = new[] { NotificationType.ItemAdded }
                 }
             }
@@ -80,7 +77,6 @@ public class AppriseOptionTests
         Assert.Equal("http://apprise:8000", option.WebhookUri);
         Assert.Equal("jellyfin", option.ConfigId);
         Assert.Equal("tv, movies", option.Tags);
-        Assert.Equal(new[] { "json://localhost", "mailto://user:pass@example.com" }, option.Urls);
         Assert.Equal(NotificationType.ItemAdded, Assert.Single(option.NotificationTypes));
     }
 }

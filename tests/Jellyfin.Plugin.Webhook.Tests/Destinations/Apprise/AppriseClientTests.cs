@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -17,12 +16,10 @@ namespace Jellyfin.Plugin.Webhook.Destinations.Apprise.Tests;
 public class AppriseClientTests
 {
     private const string ServerUrl = "http://apprise:8000";
-    private const string SecretUrl = "tgram://123456789:secret-token/987654321";
 
     private readonly Mock<HttpMessageHandler> _messageHandler;
     private readonly Mock<ILogger<AppriseClient>> _logger;
     private readonly AppriseClient _appriseClient;
-    private readonly List<(HttpRequestMessage Request, string? Body)> _requests = new();
     private HttpRequestMessage? _request;
     private string? _requestBody;
     private int _requestCount;
@@ -40,7 +37,6 @@ public class AppriseClientTests
                     _request = m;
                     _requestBody = m.Content is null ? null : await m.Content.ReadAsStringAsync().ConfigureAwait(false);
                     _requestCount++;
-                    _requests.Add((_request, _requestBody));
                     return new HttpResponseMessage(_statusCode)
                     {
                         Content = new StringContent(_responseBody)
@@ -60,10 +56,9 @@ public class AppriseClientTests
     {
         await _appriseClient.SendAsync(CreateOption(configId: "jellyfin"), CreateData());
 
-        Assert.Single(_requests);
+        Assert.Equal(1, _requestCount);
         Assert.Equal(HttpMethod.Post, _request!.Method);
         Assert.Equal(new Uri("http://apprise:8000/notify/jellyfin"), _request.RequestUri);
-        Assert.Equal("jellyfin", Assert.Single(_request.Headers.GetValues("X-Apprise-Config-ID")));
         Assert.Equal("application/json", Assert.Single(_request.Headers.Accept).MediaType);
         Assert.Equal("application/json", _request.Content!.Headers.ContentType!.MediaType);
 
@@ -73,7 +68,6 @@ public class AppriseClientTests
         Assert.Equal("info", payload.RootElement.GetProperty("type").GetString());
         Assert.Equal("text", payload.RootElement.GetProperty("format").GetString());
         Assert.False(payload.RootElement.TryGetProperty("tag", out _));
-        Assert.False(payload.RootElement.TryGetProperty("urls", out _));
     }
 
     [Fact]
@@ -81,40 +75,10 @@ public class AppriseClientTests
     {
         await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", tags: " tv, movies admin "), CreateData());
 
-        Assert.Single(_requests);
+        Assert.Equal(1, _requestCount);
         Assert.Equal(new Uri("http://apprise:8000/notify/jellyfin"), _request!.RequestUri);
         using var payload = JsonDocument.Parse(_requestBody!);
         Assert.Equal("tv, movies admin", payload.RootElement.GetProperty("tag").GetString());
-    }
-
-    [Fact]
-    public async Task SendAsync_Urls_PostsToStatelessPath()
-    {
-        await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", urls: new[] { " " + SecretUrl + " ", string.Empty, "  ", "mailto://user:pass@example.com" }), CreateData());
-
-        Assert.Single(_requests);
-        Assert.Equal(new Uri("http://apprise:8000/notify/"), _request!.RequestUri);
-        Assert.Equal("jellyfin", Assert.Single(_request.Headers.GetValues("X-Apprise-Config-ID")));
-        using var payload = JsonDocument.Parse(_requestBody!);
-        Assert.Equal(
-            new[] { SecretUrl, "mailto://user:pass@example.com" },
-            payload.RootElement.GetProperty("urls").EnumerateArray().Select(u => u.GetString()));
-        Assert.False(payload.RootElement.TryGetProperty("tag", out _));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task SendAsync_UrlsWithBlankTags_SendsUrlsOnly(string? tags)
-    {
-        await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", tags: tags, urls: new[] { SecretUrl }), CreateData());
-
-        Assert.Single(_requests);
-        Assert.Equal(new Uri("http://apprise:8000/notify/"), _request!.RequestUri);
-        using var payload = JsonDocument.Parse(_requestBody!);
-        Assert.Equal(SecretUrl, Assert.Single(payload.RootElement.GetProperty("urls").EnumerateArray()).GetString());
-        Assert.False(payload.RootElement.TryGetProperty("tag", out _));
     }
 
     [Theory]
@@ -124,53 +88,8 @@ public class AppriseClientTests
     {
         await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", tags: tags), CreateData());
 
-        Assert.Single(_requests);
+        Assert.Equal(1, _requestCount);
         Assert.Equal(new Uri("http://apprise:8000/notify/jellyfin"), _request!.RequestUri);
-        using var payload = JsonDocument.Parse(_requestBody!);
-        Assert.False(payload.RootElement.TryGetProperty("tag", out _));
-    }
-
-    [Fact]
-    public async Task SendAsync_BlankUrls_UsesConfigId()
-    {
-        await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", tags: "tv", urls: new[] { string.Empty, "  " }), CreateData());
-
-        Assert.Equal(new Uri("http://apprise:8000/notify/jellyfin"), _request!.RequestUri);
-        using var payload = JsonDocument.Parse(_requestBody!);
-        Assert.Equal("tv", payload.RootElement.GetProperty("tag").GetString());
-        Assert.False(payload.RootElement.TryGetProperty("urls", out _));
-    }
-
-    [Fact]
-    public async Task SendAsync_UrlsAndTags_NotifiesBoth()
-    {
-        await _appriseClient.SendAsync(CreateOption(configId: "jellyfin", tags: "tv", urls: new[] { SecretUrl }), CreateData());
-
-        Assert.Equal(2, _requests.Count);
-
-        var (urlRequest, urlBody) = _requests[0];
-        Assert.Equal(new Uri("http://apprise:8000/notify/"), urlRequest.RequestUri);
-        Assert.Equal("jellyfin", Assert.Single(urlRequest.Headers.GetValues("X-Apprise-Config-ID")));
-        using var urlPayload = JsonDocument.Parse(urlBody!);
-        Assert.Equal(SecretUrl, Assert.Single(urlPayload.RootElement.GetProperty("urls").EnumerateArray()).GetString());
-        Assert.False(urlPayload.RootElement.TryGetProperty("tag", out _));
-
-        var (tagRequest, tagBody) = _requests[1];
-        Assert.Equal(new Uri("http://apprise:8000/notify/jellyfin"), tagRequest.RequestUri);
-        Assert.Equal("jellyfin", Assert.Single(tagRequest.Headers.GetValues("X-Apprise-Config-ID")));
-        using var tagPayload = JsonDocument.Parse(tagBody!);
-        Assert.Equal("tv", tagPayload.RootElement.GetProperty("tag").GetString());
-        Assert.False(tagPayload.RootElement.TryGetProperty("urls", out _));
-    }
-
-    [Fact]
-    public async Task SendAsync_UrlsAndTagsWithoutConfigId_SendsUrlsOnly()
-    {
-        await _appriseClient.SendAsync(CreateOption(tags: "tv", urls: new[] { SecretUrl }), CreateData());
-
-        Assert.Single(_requests);
-        Assert.Equal(new Uri("http://apprise:8000/notify/"), _request!.RequestUri);
-        Assert.False(_request.Headers.Contains("X-Apprise-Config-ID"));
         using var payload = JsonDocument.Parse(_requestBody!);
         Assert.False(payload.RootElement.TryGetProperty("tag", out _));
     }
@@ -186,14 +105,12 @@ public class AppriseClientTests
     }
 
     [Fact]
-    public async Task SendAsync_NoConfigIdOrUrls_PostsToStatelessPath()
+    public async Task SendAsync_NoConfigId_PostsToStatelessPath()
     {
         await _appriseClient.SendAsync(CreateOption(), CreateData());
 
+        Assert.Equal(1, _requestCount);
         Assert.Equal(new Uri("http://apprise:8000/notify/"), _request!.RequestUri);
-        Assert.False(_request.Headers.Contains("X-Apprise-Config-ID"));
-        using var payload = JsonDocument.Parse(_requestBody!);
-        Assert.False(payload.RootElement.TryGetProperty("urls", out _));
     }
 
     [Theory]
@@ -211,12 +128,12 @@ public class AppriseClientTests
     [Theory]
     [InlineData("jellyfin", "jellyfin")]
     [InlineData(" jellyfin_tv-2 ", "jellyfin_tv-2")]
+    [InlineData("été", "été")]
     public async Task SendAsync_ValidConfigId_IsSent(string configId, string expected)
     {
         await _appriseClient.SendAsync(CreateOption(configId: configId), CreateData());
 
         Assert.Equal(new Uri("http://apprise:8000/notify/" + expected), _request!.RequestUri);
-        Assert.Equal(expected, Assert.Single(_request.Headers.GetValues("X-Apprise-Config-ID")));
     }
 
     [Fact]
@@ -226,14 +143,14 @@ public class AppriseClientTests
 
         await _appriseClient.SendAsync(CreateOption(configId: configId), CreateData());
 
-        Assert.Equal(configId, Assert.Single(_request!.Headers.GetValues("X-Apprise-Config-ID")));
+        Assert.Equal("/notify/" + configId, _request!.RequestUri!.AbsolutePath);
     }
 
     [Theory]
     [InlineData("my key")]
     [InlineData("a/../b")]
     [InlineData("tv.movies")]
-    [InlineData("été")]
+    [InlineData("tv?tag=all")]
     [InlineData("bad\r\nX-Injected: yes")]
     public async Task SendAsync_InvalidConfigId_DoesNotSend(string configId)
     {
@@ -435,19 +352,19 @@ public class AppriseClientTests
     [InlineData(HttpStatusCode.NotFound)]
     [InlineData(HttpStatusCode.FailedDependency)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task SendAsync_ErrorResponse_LogsWarningWithoutUrls(HttpStatusCode statusCode)
+    public async Task SendAsync_ErrorResponse_LogsWarningWithoutSecrets(HttpStatusCode statusCode)
     {
         _statusCode = statusCode;
         _responseBody = "{\"error\": \"Apprise said no\"}";
 
-        await _appriseClient.SendAsync(CreateOption(urls: new[] { SecretUrl }, password: "hunter2"), CreateData());
+        await _appriseClient.SendAsync(CreateOption(configId: "private-config", password: "hunter2"), CreateData());
 
         _logger.Verify(
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("Apprise said no", StringComparison.Ordinal)
-                    && !v.ToString()!.Contains("secret-token", StringComparison.Ordinal)
+                    && !v.ToString()!.Contains("private-config", StringComparison.Ordinal)
                     && !v.ToString()!.Contains("hunter2", StringComparison.Ordinal)),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
@@ -514,7 +431,6 @@ public class AppriseClientTests
         string? serverUrl = ServerUrl,
         string? configId = null,
         string? tags = null,
-        string[]? urls = null,
         string? username = null,
         string? password = null)
     {
@@ -523,7 +439,6 @@ public class AppriseClientTests
             WebhookUri = serverUrl,
             ConfigId = configId,
             Tags = tags,
-            Urls = urls ?? Array.Empty<string>(),
             Username = username,
             Password = password,
             Template = Base64("{{{Name}}}")

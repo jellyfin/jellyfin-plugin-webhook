@@ -1,5 +1,4 @@
-﻿using System;
-using HandlebarsDotNet;
+﻿using HandlebarsDotNet;
 using Jellyfin.Plugin.Webhook.Helpers;
 
 namespace Jellyfin.Plugin.Webhook.Destinations.Apprise;
@@ -20,11 +19,6 @@ public class AppriseOption : BaseOption
     /// Gets or sets the tags to notify.
     /// </summary>
     public string? Tags { get; set; }
-
-    /// <summary>
-    /// Gets or sets the Apprise urls to notify.
-    /// </summary>
-    public string[] Urls { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Gets or sets the username.
